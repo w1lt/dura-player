@@ -156,6 +156,10 @@ public class PlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        try {
+            sendBroadcast(new Intent("com.dura.player.NOW_PLAYING").putExtra("playing", false));
+        } catch (Throwable ignored) {
+        }
         saveState();
         h.removeCallbacks(saver);
         releasePlayer();
@@ -469,6 +473,13 @@ public class PlaybackService extends Service {
                 stopForeground(false);
                 nm.notify(NOTIF_ID, n);
             }
+        }
+        try {   // tell other Dura apps (the outside-screen display) what is playing
+            sendBroadcast(new Intent("com.dura.player.NOW_PLAYING")
+                    .putExtra("playing", playing && s != null && userStarted)
+                    .putExtra("title", s == null ? "" : s.title)
+                    .putExtra("artist", s == null ? "" : s.artist));
+        } catch (Throwable ignored) {
         }
         saveState();
         h.removeCallbacks(saver);

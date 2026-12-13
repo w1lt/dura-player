@@ -110,7 +110,12 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
                 onSystemSoftkey(index);
             }
         });
-        if (ks != null) softBar.setVisibility(View.GONE);   // use the phone's own bottom bar instead of ours
+        if (ks != null) {
+            softBar.setVisibility(View.GONE);   // use the phone's own bottom bar instead of ours
+            // the see-through softkey bar lets the window run under the status bar and bottom bar: keep content clear of both
+            int sbId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+            ((View) content.getParent()).setPadding(0, sbId > 0 ? getResources().getDimensionPixelSize(sbId) : dp(24), 0, dp(26));
+        }
         bindService(new Intent(this, PlaybackService.class), conn, Context.BIND_AUTO_CREATE);
         menu = new MenuScreen();
         setScreen(menu);
@@ -289,7 +294,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
      */
     static final class KSoftkeys {
         Object guide;
-        java.lang.reflect.Method setText, setEnabled, show, invalidate;
+        java.lang.reflect.Method setText, setEnabled, show, invalidate, translucent;
         int sk1, csk, sk2;
 
         static KSoftkeys create(android.view.Window w, final java.util.function.IntConsumer onPress) {
@@ -301,6 +306,10 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
                 k.setText = c.getMethod("setText", int.class, CharSequence.class);
                 k.setEnabled = c.getMethod("setEnabled", int.class, boolean.class);
                 k.show = c.getMethod("show");
+                try {
+                    k.translucent = c.getMethod("translucent", boolean.class);
+                } catch (Throwable ignored) {
+                }
                 try {
                     k.invalidate = c.getMethod("invalidate");
                 } catch (Throwable ignored) {
@@ -341,6 +350,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
             set(csk, c);
             set(sk2, r);
             try {
+                if (translucent != null) translucent.invoke(guide, true);   // let our dark background show through the white bar
                 if (invalidate != null) invalidate.invoke(guide);
                 show.invoke(guide);
             } catch (Throwable ignored) {
